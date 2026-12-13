@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # ランタイム依存ゼロでテスト・CLI が動作することを npm ci 前に検証する
+      - name: Run tests without installing dependencies
+        run: npm test
+
+      - name: Run sample CLIs
+        run: |
+          npm run normalize
+          npm run denormalize
+
+      - name: Install devDependencies and check formatting
+        run: |
+          npm ci
+          npm run format:check
