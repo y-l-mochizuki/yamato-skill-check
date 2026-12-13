@@ -442,5 +442,21 @@ describe("第一正規化 CLI (src/normalize.js)", () => {
         workspace.cleanup();
       }
     });
+
+    it("出力ファイルの置き換えに失敗した場合はエラー終了し一時ファイルを残さない", () => {
+      const workspace = createWorkspace({ inputContent: "a\tb\n" });
+      try {
+        // 出力ファイルと同名のディレクトリを配置して rename を確実に失敗させる
+        fs.mkdirSync(workspace.outputPath);
+
+        const result = runNormalizeCli(workspace.workDir);
+
+        assert.notEqual(result.status, 0);
+        assert.ok(result.stderr.length > 0);
+        assert.deepEqual(fs.readdirSync(workspace.outputDir), ["output.tsv"]);
+      } finally {
+        workspace.cleanup();
+      }
+    });
   });
 });
