@@ -16,13 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        node-version: ["22", "24"]
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node-version }}
 
       # ランタイム依存ゼロでテスト・CLI が動作することを npm ci 前に検証する
       - name: Run tests without installing dependencies
