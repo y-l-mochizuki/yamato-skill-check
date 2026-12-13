@@ -250,7 +250,7 @@ describe("第一正規化の逆変換 CLI (src/denormalize.js)", () => {
       }
     });
 
-    it("Objectのプロトタイプ予約語をキーに含む場合でも衝突せず安全に処理できる", () => {
+    it("特殊な文字列（__proto__・constructor・toString・valueOf）をキーに含む場合でも通常の文字列として処理できる", () => {
       const input = [
         "toString\ta",
         "__proto__\tb",
