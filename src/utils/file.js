@@ -23,7 +23,7 @@ const removeFileQuietly = (filePath) => {
   try {
     fs.unlinkSync(filePath);
   } catch {
-    // 一時ファイル作成前の失敗などで存在しない場合は無視する
+    // 削除自体に失敗しても元のエラーを隠さないよう無視する
   }
 };
 
@@ -89,11 +89,16 @@ export const writeOutputFileAtomically = (outputPath, content) => {
   const uniqueSuffix = `${process.pid}.${crypto.randomBytes(6).toString("hex")}`;
   const tempPath = path.join(outputDir, `.${fileName}.tmp.${uniqueSuffix}`);
 
-  // 一時ファイルへ排他作成（wx）で書き込んだ後にrenameで置き換え、失敗時は作成した一時ファイルのみ片付ける
+  // 一時ファイルを排他作成（wx）した直後に所有フラグを立て、書き込み途中やrename失敗でも確実に閉じて削除する
   let tempCreated = false;
   try {
-    fs.writeFileSync(tempPath, content, { encoding: "utf8", flag: "wx" });
+    const fd = fs.openSync(tempPath, "wx");
     tempCreated = true;
+    try {
+      fs.writeFileSync(fd, content, "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tempPath, outputPath);
   } catch (error) {
     if (tempCreated) {
