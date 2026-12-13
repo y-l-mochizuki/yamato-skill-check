@@ -12,7 +12,7 @@ TSV形式のデータを対象に、次の2つの変換プログラムを実装�
 ## 技術構成
 
 - 言語: JavaScript（ES Modules）
-- 実行環境: Node.js（v20.11 以上、動作確認: v24.24.0）
+- 実行環境: Node.js（v22 以上、動作確認: v24.24.0）
 - テスト: Node.js 標準の `node:test` / `node:assert`
 - コードフォーマット: Biome
 
