@@ -62,26 +62,21 @@ const runDenormalizeCli = (workDir) => {
 };
 
 /**
- * TSV文字列から各行の出現回数を集計したMapを返す。
+ * TSV文字列の行を昇順に並べた配列を返す。
  * ラウンドトリップテストで行順序に依存せず内容と重複数の完全一致を検証するために使用する。
  *
  * @param {string} tsvContent 末尾LF付きTSV文字列
- * @returns {Map<string, number>} 行文字列ごとの出現回数
+ * @returns {string[]} 昇順ソート済みの行配列
  */
-const countLineOccurrences = (tsvContent) => {
-  /** @type {Map<string, number>} */
-  const counts = new Map();
+const sortedLines = (tsvContent) => {
   if (tsvContent === "") {
-    return counts;
+    return [];
   }
 
-  const lines = tsvContent.replace(/\r?\n$/, "").split(/\r?\n/);
-  // 各レコードの出現回数を集計する
-  for (const line of lines) {
-    counts.set(line, (counts.get(line) ?? 0) + 1);
-  }
-
-  return counts;
+  return tsvContent
+    .replace(/\r?\n$/, "")
+    .split(/\r?\n/)
+    .sort();
 };
 
 describe("第一正規化の逆変換 CLI (src/denormalize.js)", () => {
@@ -110,11 +105,13 @@ describe("第一正規化の逆変換 CLI (src/denormalize.js)", () => {
       }
     });
 
-    it("キーをASCIIコード順の昇順（大文字・小文字・記号区別）に並べ、値は入力順と重複を保持する", () => {
+    it("キーをASCIIコード順の昇順（大文字・小文字・記号・数値文字列の辞書順）に並べ、値は入力順と重複を保持する", () => {
       const input = [
         "a\tv1",
+        "2\ttwo",
         "Z\tz1",
         "!\texcl",
+        "10\tten",
         "A\ta1",
         "_\tunder",
         "0\tzero",
@@ -122,9 +119,17 @@ describe("第一正規化の逆変換 CLI (src/denormalize.js)", () => {
         "a\tv1",
         "",
       ].join("\n");
-      const expected = ["!\texcl", "0\tzero", "A\ta1", "Z\tz1", "_\tunder", "a\tv1:v2:v1", ""].join(
-        "\n",
-      );
+      const expected = [
+        "!\texcl",
+        "0\tzero",
+        "10\tten",
+        "2\ttwo",
+        "A\ta1",
+        "Z\tz1",
+        "_\tunder",
+        "a\tv1:v2:v1",
+        "",
+      ].join("\n");
 
       const workspace = createWorkspace({ inputContent: input });
       try {
@@ -548,7 +553,7 @@ describe("第一正規化の逆変換 CLI (src/denormalize.js)", () => {
 
         const restoredOutput = fs.readFileSync(path.join(normalizeOutputDir, "output.tsv"), "utf8");
 
-        assert.deepEqual(countLineOccurrences(restoredOutput), countLineOccurrences(originalInput));
+        assert.deepEqual(sortedLines(restoredOutput), sortedLines(originalInput));
       } finally {
         workspace.cleanup();
       }
